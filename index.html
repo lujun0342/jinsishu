@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数轴探秘 - 找近似数游戏（数字在数轴线上）</title>
+    <style>
+        :root {
+            --bg: #fdf6f0;
+            --card-bg: #ffffff;
+            --primary: #ff6b6b;
+            --secondary: #4ecdc4;
+            --accent: #ffe66d;
+            --text: #2d3436;
+            --text-light: #636e72;
+            --thousand-color: #6c5ce7;
+            --hundred-color: #0984e3;
+            --ten-color: #00b894;
+            --number-color: #e17055;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.14);
+            --radius: 22px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #fef9f3 0%, #fdf2e9 25%, #f0f4ff 50%, #fdf6f0 75%, #fef9f3 100%);
+            background-size: 400% 400%;
+            animation: bgShift 20s ease-in-out infinite;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        @keyframes bgShift {
+            0%, 100% { background-position: 0% 50%; }
+            25% { background-position: 100% 0%; }
+            50% { background-position: 100% 100%; }
+            75% { background-position: 0% 100%; }
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 880px;
+            background: var(--card-bg);
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+            padding: 32px 28px 28px;
+            position: relative;
+            overflow: hidden;
+            transition: box-shadow var(--transition);
+        }
+
+        .main-container:hover {
+            box-shadow: var(--shadow-hover);
+        }
+
+        .main-container::before {
+            content: '';
+            position: absolute;
+            top: -60px;
+            right: -60px;
+            width: 160px;
+            height: 160px;
+            background: radial-gradient(circle, rgba(255, 107, 107, 0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .main-container::after {
+            content: '';
+            position: absolute;
+            bottom: -40px;
+            left: -40px;
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(circle, rgba(78, 205, 196, 0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 14px;
+            position: relative;
+            z-index: 1;
+        }
+        .header .icon-row {
+            font-size: 34px;
+            letter-spacing: 4px;
+            margin-bottom: 2px;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, #e17055, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header .subtitle {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-top: 2px;
+            letter-spacing: 0.5px;
+        }
+
+        .number-card {
+            background: linear-gradient(135deg, #fff5f5, #fff0e6);
+            border: 3px dashed #ffc9b6;
+            border-radius: 20px;
+            padding: 12px 28px;
+            text-align: center;
+            margin: 8px auto 12px;
+            width: fit-content;
+            position: relative;
+            z-index: 1;
+        }
+        .number-card .label {
+            font-size: 0.85rem;
+            color: #b2bec3;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        .number-card .big-number {
+            font-size: 3.2rem;
+            font-weight: 800;
+            color: #e17055;
+            letter-spacing: 3px;
+            line-height: 1;
+            transition: all 0.4s ease;
+        }
+        .number-card .big-number.pop {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            60% { transform: scale(1.15); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 10px 0 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .precision-btn {
+            padding: 11px 22px;
+            border-radius: 50px;
+            border: 2.5px solid #e0e0e0;
+            background: #fafafa;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition);
+            letter-spacing: 0.8px;
+            color: #555;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        .precision-btn:hover {
+            border-color: #bbb;
+            background: #f5f5f5;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+        }
+        .precision-btn:active { transform: scale(0.96); transition: 0.1s; }
+
+        .precision-btn.active-thousand {
+            background: #f0ebff;
+            border-color: #6c5ce7;
+            color: #5a4bd1;
+            box-shadow: 0 4px 16px rgba(108,92,231,0.2);
+            font-weight: 700;
+        }
+        .precision-btn.active-hundred {
+            background: #eaf4ff;
+            border-color: #0984e3;
+            color: #0767b3;
+            box-shadow: 0 4px 16px rgba(9,132,227,0.2);
+            font-weight: 700;
+        }
+        .precision-btn.active-ten {
+            background: #e6faf7;
+            border-color: #00b894;
+            color: #00997a;
+            box-shadow: 0 4px 16px rgba(0,184,148,0.2);
+            font-weight: 700;
+        }
+
+        .toggle-answer-btn {
+            padding: 10px 24px;
+            border-radius: 50px;
+            border: 2.5px solid #ddd;
+            background: #fdfdfd;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition);
+            letter-spacing: 0.8px;
+            color: #444;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .toggle-answer-btn:hover {
+            border-color: #aaa;
+            background: #fafafa;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+        }
+        .toggle-answer-btn:active { transform: scale(0.96); }
+        .toggle-answer-btn.show-mode {
+            background: #fff9e6;
+            border-color: #f9a825;
+            color: #c77800;
+            box-shadow: 0 4px 14px rgba(249,168,37,0.18);
+        }
+
+        .canvas-container {
+            position: relative;
+            z-index: 1;
+            background: #fcfcfc;
+            border-radius: 18px;
+            border: 1px solid #f0f0f0;
+            padding: 8px;
+            margin-bottom: 12px;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.03);
+            transition: all var(--transition);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 12px;
+        }
+
+        .result-info {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            min-height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+        .result-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #f8fff8;
+            border: 2px solid #c8e6c9;
+            border-radius: 50px;
+            padding: 8px 18px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #2e7d32;
+            letter-spacing: 0.5px;
+            transition: all 0.4s ease;
+        }
+        .result-badge.hidden-answer {
+            background: #f9f9f9;
+            border-color: #e0e0e0;
+            color: #888;
+        }
+        .result-badge .approx-symbol {
+            font-size: 1.3rem;
+            color: #ff6b6b;
+            font-weight: 800;
+        }
+        .result-badge .closer-num {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #e17055;
+            background: #fff3e0;
+            padding: 2px 10px;
+            border-radius: 8px;
+            animation: gentlePulse 2s ease-in-out infinite;
+        }
+        @keyframes gentlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+        .result-detail {
+            font-size: 0.85rem;
+            color: #888;
+            letter-spacing: 0.3px;
+        }
+
+        .refresh-btn-wrapper {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            margin-top: 6px;
+        }
+        .refresh-btn {
+            padding: 10px 26px;
+            border-radius: 50px;
+            border: none;
+            background: linear-gradient(135deg, #ff6b6b, #e17055);
+            color: #fff;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: all var(--transition);
+            box-shadow: 0 6px 20px rgba(225,112,85,0.3);
+            font-family: inherit;
+        }
+        .refresh-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 28px rgba(225,112,85,0.4);
+        }
+        .refresh-btn:active { transform: scale(0.94); transition: 0.1s; }
+        .refresh-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        @media (max-width: 650px) {
+            .main-container { padding: 18px 10px 14px; border-radius: 20px; }
+            .header h1 { font-size: 1.4rem; }
+            .number-card .big-number { font-size: 2.4rem; }
+            .precision-btn { padding: 9px 14px; font-size: 0.8rem; }
+            .toggle-answer-btn { padding: 8px 16px; font-size: 0.8rem; }
+            .result-badge { padding: 6px 12px; font-size: 0.8rem; }
+            .result-badge .closer-num { font-size: 1.1rem; }
+            .refresh-btn { padding: 8px 18px; font-size: 0.85rem; }
+            .canvas-container { padding: 4px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="header">
+            <div class="icon-row">🎯📏✨</div>
+            <h1>数轴探秘</h1>
+            <p class="subtitle">找一找，哪个近似数更近？</p>
+        </div>
+
+        <div class="number-card">
+            <div class="label">🔢 随机数字</div>
+            <div class="big-number" id="bigNumber">3456</div>
+        </div>
+
+        <div class="controls-row">
+            <button class="precision-btn active-thousand" id="btnThousand">📐 整千数</button>
+            <button class="precision-btn" id="btnHundred">📏 整百数</button>
+            <button class="precision-btn" id="btnTen">🔍 整十数</button>
+            <button class="toggle-answer-btn" id="toggleAnswerBtn">
+                <span id="toggleIcon">👁️</span> <span id="toggleText">显示答案</span>
+            </button>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="numberLineCanvas" aria-label="数轴演示"></canvas>
+        </div>
+
+        <div class="result-info">
+            <div class="result-badge hidden-answer" id="resultBadge">
+                <span>🤔 猜猜看，点击“显示答案”</span>
+            </div>
+            <div class="result-detail" id="resultDetail"></div>
+        </div>
+
+        <div class="refresh-btn-wrapper">
+            <button class="refresh-btn" id="refreshBtn">🎲 换一个数字</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const canvas = document.getElementById('numberLineCanvas');
+            const ctx = canvas.getContext('2d');
+            const bigNumberEl = document.getElementById('bigNumber');
+            const btnThousand = document.getElementById('btnThousand');
+            const btnHundred = document.getElementById('btnHundred');
+            const btnTen = document.getElementById('btnTen');
+            const toggleAnswerBtn = document.getElementById('toggleAnswerBtn');
+            const toggleIcon = document.getElementById('toggleIcon');
+            const toggleText = document.getElementById('toggleText');
+            const resultBadge = document.getElementById('resultBadge');
+            const resultDetailEl = document.getElementById('resultDetail');
+            const refreshBtn = document.getElementById('refreshBtn');
+
+            let currentNumber = 3456;
+            let precisionMode = 'thousand';
+            let showAnswer = false;
+            let isAnimating = false;
+
+            let animStartTime = 0;
+            const animDuration = 800;
+            let animStartRange = { min:0, max:1000, leftApprox:0, rightApprox:1000 };
+            let animTargetRange = { min:0, max:1000, leftApprox:0, rightApprox:1000 };
+            let animationId = null;
+
+            const CANVAS_WIDTH = 780;
+            const CANVAS_HEIGHT = 280;
+            const DPR = Math.min(window.devicePixelRatio || 1, 2);
+            const MARGIN_LEFT = 90;
+            const MARGIN_RIGHT = 90;
+            const AXIS_Y = 148;
+            const TICK_MAJOR_H = 22;
+            const TICK_MINOR_H = 10;
+            const LABEL_OFFSET_Y = 20;
+            const MARKER_RADIUS = 11;
+            const NUMBER_MARKER_SIZE = 11;   // 数轴上的菱形半长
+
+            function getRandomNumber() {
+                return Math.floor(Math.random() * 9000) + 1000;
+            }
+
+            function getApproxRange(num, mode) {
+                if (mode === 'thousand') {
+                    let left = Math.floor(num/1000)*1000;
+                    let right = Math.ceil(num/1000)*1000;
+                    if (left === right) { left -= 1000; right += 1000; }
+                    return { left, right, step: 1000 };
+                } else if (mode === 'hundred') {
+                    let left = Math.floor(num/100)*100;
+                    let right = Math.ceil(num/100)*100;
+                    if (left === right) { left -= 100; right += 100; }
+                    return { left, right, step: 100 };
+                } else {
+                    let left = Math.floor(num/10)*10;
+                    let right = Math.ceil(num/10)*10;
+                    if (left === right) { left -= 10; right += 10; }
+                    return { left, right, step: 10 };
+                }
+            }
+
+            function getCloserApprox(num, mode) {
+                const { left, right } = getApproxRange(num, mode);
+                const distLeft = Math.abs(num - left);
+                const distRight = Math.abs(num - right);
+                if (distLeft < distRight) return { closer: left, farther: right, distCloser: distLeft, distFarther: distRight };
+                if (distRight < distLeft) return { closer: right, farther: left, distCloser: distRight, distFarther: distLeft };
+                return { closer: right, farther: left, distCloser: distRight, distFarther: distLeft, tie: true };
+            }
+
+            function getViewRange(num, mode) {
+                const { left, right } = getApproxRange(num, mode);
+                const range = right - left;
+                const padding = range * 0.12;
+                return { min: left - padding, max: right + padding, leftApprox: left, rightApprox: right, range };
+            }
+
+            function getNiceStep(rangeSpan, targetTickCount = 6) {
+                const rawStep = rangeSpan / targetTickCount;
+                const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+                const residual = rawStep / magnitude;
+                let niceStep;
+                if (residual <= 1.5) niceStep = 1 * magnitude;
+                else if (residual <= 3.5) niceStep = 2 * magnitude;
+                else if (residual <= 7.5) niceStep = 5 * magnitude;
+                else niceStep = 10 * magnitude;
+                return Math.max(niceStep, 1);
+            }
+
+            function easeInOutCubic(t) {
+                return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+            }
+
+            function setupCanvas() {
+                canvas.width = CANVAS_WIDTH * DPR;
+                canvas.height = CANVAS_HEIGHT * DPR;
+                canvas.style.width = CANVAS_WIDTH + 'px';
+                canvas.style.height = CANVAS_HEIGHT + 'px';
+                ctx.setTransform(1,0,0,1,0,0);
+                ctx.scale(DPR, DPR);
+            }
+
+            function getAxisX(value, viewMin, viewMax) {
+                const axisLength = CANVAS_WIDTH - MARGIN_LEFT - MARGIN_RIGHT;
+                const ratio = (value - viewMin) / (viewMax - viewMin);
+                return MARGIN_LEFT + ratio * axisLength;
+            }
+
+            function drawNumberLine(viewMin, viewMax, leftApprox, rightApprox, number, mode, showAns) {
+                ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                const axisLength = CANVAS_WIDTH - MARGIN_LEFT - MARGIN_RIGHT;
+                const axisStartX = MARGIN_LEFT;
+                const axisEndX = CANVAS_WIDTH - MARGIN_RIGHT;
+
+                // 网格
+                ctx.strokeStyle = '#f5f5f5';
+                ctx.lineWidth = 1;
+                for (let y=40; y<=CANVAS_HEIGHT-40; y+=35) {
+                    ctx.beginPath();
+                    ctx.moveTo(axisStartX, y);
+                    ctx.lineTo(axisEndX, y);
+                    ctx.stroke();
+                }
+
+                // 数轴主线
+                const axisGrad = ctx.createLinearGradient(axisStartX,0,axisEndX,0);
+                axisGrad.addColorStop(0,'#c0c0c0');
+                axisGrad.addColorStop(0.3,'#555');
+                axisGrad.addColorStop(0.7,'#555');
+                axisGrad.addColorStop(1,'#c0c0c0');
+                ctx.strokeStyle = axisGrad;
+                ctx.lineWidth = 3.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(axisStartX, AXIS_Y);
+                ctx.lineTo(axisEndX, AXIS_Y);
+                ctx.stroke();
+
+                // 箭头
+                ctx.fillStyle = '#555';
+                ctx.beginPath(); ctx.moveTo(axisEndX, AXIS_Y); ctx.lineTo(axisEndX-14, AXIS_Y-7); ctx.lineTo(axisEndX-14, AXIS_Y+7); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(axisStartX, AXIS_Y); ctx.lineTo(axisStartX+14, AXIS_Y-7); ctx.lineTo(axisStartX+14, AXIS_Y+7); ctx.closePath(); ctx.fill();
+
+                // 刻度
+                const rangeSpan = viewMax - viewMin;
+                const niceStep = getNiceStep(rangeSpan, 6);
+                const firstTick = Math.ceil(viewMin / niceStep) * niceStep;
+                const ticks = [];
+                for (let v=firstTick; v<=viewMax; v+=niceStep) if (v>=viewMin && v<=viewMax) ticks.push(v);
+                if (!ticks.includes(leftApprox) && leftApprox>=viewMin && leftApprox<=viewMax) ticks.push(leftApprox);
+                if (!ticks.includes(rightApprox) && rightApprox>=viewMin && rightApprox<=viewMax) ticks.push(rightApprox);
+                ticks.sort((a,b)=>a-b);
+
+                ticks.forEach(v => {
+                    const x = getAxisX(v, viewMin, viewMax);
+                    if (x < axisStartX-5 || x > axisEndX+5) return;
+                    const isApprox = (v===leftApprox || v===rightApprox);
+                    const isMajor = (Math.abs(v % niceStep) < 0.001) || isApprox;
+                    const tickH = isApprox ? TICK_MAJOR_H+4 : (isMajor ? TICK_MAJOR_H : TICK_MINOR_H);
+                    const tickW = isApprox ? 2.8 : (isMajor ? 2 : 1.2);
+                    ctx.strokeStyle = isApprox ? '#444' : '#777';
+                    ctx.lineWidth = tickW;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath(); ctx.moveTo(x, AXIS_Y-tickH); ctx.lineTo(x, AXIS_Y+tickH); ctx.stroke();
+                    ctx.fillStyle = isApprox ? '#222' : '#555';
+                    ctx.font = isApprox ? 'bold 13px "PingFang SC","Microsoft YaHei",sans-serif' : '12px "PingFang SC","Microsoft YaHei",sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(v.toString(), x, AXIS_Y + tickH + LABEL_OFFSET_Y);
+                });
+
+                const numberX = getAxisX(number, viewMin, viewMax);
+                const leftX = getAxisX(leftApprox, viewMin, viewMax);
+                const rightX = getAxisX(rightApprox, viewMin, viewMax);
+                const distLeft = Math.abs(number - leftApprox);
+                const distRight = Math.abs(number - rightApprox);
+                const closerLeft = distLeft < distRight;
+                const closerRight = distRight < distLeft;
+                const tie = distLeft === distRight;
+
+                const approxY = AXIS_Y - 36;   // 近似数在数轴上方
+
+                // 如果显示答案，绘制近似数
+                if (showAns) {
+                    [
+                        { x: leftX, val: leftApprox, isCloser: closerLeft && !tie, tie },
+                        { x: rightX, val: rightApprox, isCloser: closerRight && !tie, tie }
+                    ].forEach(mark => {
+                        const glow = ctx.createRadialGradient(mark.x, approxY, 4, mark.x, approxY, 22);
+                        if (mark.isCloser) { glow.addColorStop(0,'rgba(0,184,148,0.5)'); glow.addColorStop(1,'rgba(0,184,148,0)'); }
+                        else if (mark.tie) { glow.addColorStop(0,'rgba(255,193,7,0.5)'); glow.addColorStop(1,'rgba(255,193,7,0)'); }
+                        else { glow.addColorStop(0,'rgba(108,92,231,0.35)'); glow.addColorStop(1,'rgba(108,92,231,0)'); }
+                        ctx.fillStyle = glow;
+                        ctx.beginPath(); ctx.arc(mark.x, approxY, 22, 0, Math.PI*2); ctx.fill();
+
+                        const dot = ctx.createRadialGradient(mark.x-2, approxY-2, 2, mark.x, approxY, 12);
+                        if (mark.isCloser) { dot.addColorStop(0,'#00e6c0'); dot.addColorStop(0.6,'#00b894'); dot.addColorStop(1,'#00856a'); }
+                        else if (mark.tie) { dot.addColorStop(0,'#ffe082'); dot.addColorStop(0.6,'#ffc107'); dot.addColorStop(1,'#c79100'); }
+                        else { dot.addColorStop(0,'#a29bfe'); dot.addColorStop(0.6,'#6c5ce7'); dot.addColorStop(1,'#4a3db5'); }
+                        ctx.fillStyle = dot;
+                        ctx.beginPath(); ctx.arc(mark.x, approxY, MARKER_RADIUS, 0, Math.PI*2); ctx.fill();
+                        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+
+                        const labelY = approxY - MARKER_RADIUS - 16;
+                        ctx.fillStyle = mark.isCloser ? '#00856a' : (mark.tie ? '#c79100' : '#4a3db5');
+                        ctx.font = 'bold 13px "PingFang SC","Microsoft YaHei",sans-serif';
+                        ctx.fillText(mark.val.toString(), mark.x, labelY);
+                        if (mark.isCloser) { ctx.fillStyle='#ffd700'; ctx.font='16px sans-serif'; ctx.fillText('⭐', mark.x, labelY-20); }
+                        if (mark.tie) { ctx.fillStyle='#ff9800'; ctx.font='14px sans-serif'; ctx.fillText('⚖️', mark.x, labelY-19); }
+                    });
+
+                    // 距离虚线
+                    [
+                        { tx: leftX, dist: distLeft, isCloser: closerLeft && !tie },
+                        { tx: rightX, dist: distRight, isCloser: closerRight && !tie }
+                    ].forEach(conn => {
+                        const sx = numberX, sy = AXIS_Y;   // 数字在数轴上
+                        const ex = conn.tx, ey = approxY;
+                        const cpX = (sx+ex)/2, cpY = (sy+ey)/2;
+                        ctx.strokeStyle = conn.isCloser ? 'rgba(0,184,148,0.7)' : 'rgba(180,180,190,0.5)';
+                        ctx.lineWidth = conn.isCloser ? 3 : 1.8;
+                        ctx.setLineDash(conn.isCloser ? [7,3] : [5,5]);
+                        ctx.lineCap = 'round';
+                        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cpX, cpY, ex, ey); ctx.stroke();
+                        ctx.setLineDash([]);
+                        const midX = (sx+ex)/2, midY = (sy+ey)/2 - 8;
+                        ctx.fillStyle = conn.isCloser ? '#00856a' : '#999';
+                        ctx.font = 'bold 12px "PingFang SC","Microsoft YaHei",sans-serif';
+                        ctx.fillText('距离 '+conn.dist, midX, midY);
+                    });
+                }
+
+                // ---------- 数字标记（直接放在数轴线上） ----------
+                const diamondSize = NUMBER_MARKER_SIZE;
+                ctx.save();
+                ctx.translate(numberX, AXIS_Y);
+                ctx.rotate(Math.PI/4);
+                const diamondGrad = ctx.createRadialGradient(0,0,1,0,0,diamondSize);
+                diamondGrad.addColorStop(0,'#ff8a80');
+                diamondGrad.addColorStop(0.5,'#e17055');
+                diamondGrad.addColorStop(1,'#b8403a');
+                ctx.fillStyle = diamondGrad;
+                ctx.beginPath();
+                ctx.roundRect(-diamondSize, -diamondSize, diamondSize*2, diamondSize*2, 3);
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2.8;
+                ctx.stroke();
+                ctx.restore();
+
+                // 数字文本（在数轴上方紧贴菱形）
+                const textY = AXIS_Y - diamondSize - 14;
+                const metrics = ctx.measureText(number.toString());
+                const tw = metrics.width + 16;
+                const th = 24;
+                ctx.fillStyle = '#fff';
+                ctx.strokeStyle = '#e17055';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.roundRect(numberX - tw/2, textY - th/2, tw, th, 10);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#c0392b';
+                ctx.font = 'bold 14px "PingFang SC","Microsoft YaHei",sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(number.toString(), numberX, textY + 5);
+
+                // 图例
+                const lx = CANVAS_WIDTH - MARGIN_RIGHT - 70, ly = 28;
+                ctx.fillStyle = '#fff'; ctx.strokeStyle = '#e0e0e0'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.roundRect(lx-65, ly-14, 140, showAns?60:30, 10); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#e17055'; ctx.beginPath(); ctx.arc(lx-30, ly+4, 6, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#555'; ctx.font = '11px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'left';
+                ctx.fillText('原数字', lx-18, ly+8);
+                if (showAns) {
+                    ctx.fillStyle = '#6c5ce7'; ctx.beginPath(); ctx.arc(lx-30, ly+24, 6, 0, Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#555'; ctx.fillText('近似数', lx-18, ly+28);
+                }
+            }
+
+            function startZoomAnimation(fromR, toR, num, mode, lApprox, rApprox) {
+                if (animationId) { cancelAnimationFrame(animationId); animationId = null; }
+                isAnimating = true;
+                animStartTime = performance.now();
+                animStartRange = { ...fromR };
+                animTargetRange = { ...toR };
+                const animNum = num, animMode = mode, animLeft = lApprox, animRight = rApprox;
+
+                function animate(ts) {
+                    const elapsed = ts - animStartTime;
+                    let p = Math.min(elapsed / animDuration, 1.0);
+                    p = easeInOutCubic(p);
+                    const cMin = animStartRange.min + (animTargetRange.min - animStartRange.min)*p;
+                    const cMax = animStartRange.max + (animTargetRange.max - animStartRange.max)*p;
+                    const cLeft = Math.round(animStartRange.leftApprox + (animTargetRange.leftApprox - animStartRange.leftApprox)*p);
+                    const cRight = Math.round(animStartRange.rightApprox + (animTargetRange.rightApprox - animStartRange.rightApprox)*p);
+                    drawNumberLine(cMin, cMax, cLeft, cRight, animNum, animMode, showAnswer);
+                    if (p < 1.0) animationId = requestAnimationFrame(animate);
+                    else {
+                        drawNumberLine(animTargetRange.min, animTargetRange.max, Math.round(animTargetRange.leftApprox), Math.round(animTargetRange.rightApprox), animNum, animMode, showAnswer);
+                        animationId = null; isAnimating = false; updateButtonsState(false);
+                    }
+                }
+                animationId = requestAnimationFrame(animate);
+            }
+
+            function updateButtonsState(anim) {
+                [btnThousand, btnHundred, btnTen, refreshBtn].forEach(b => {
+                    b.disabled = anim;
+                    b.style.opacity = anim ? '0.55' : '1';
+                    b.style.cursor = anim ? 'not-allowed' : 'pointer';
+                });
+            }
+
+            function updateResultInfo(num, mode, show) {
+                if (!show) {
+                    resultBadge.className = 'result-badge hidden-answer';
+                    resultBadge.innerHTML = '<span>🤔 猜猜看，点击“显示答案”</span>';
+                    resultDetailEl.textContent = '';
+                } else {
+                    const { closer, distCloser, distFarther, tie } = getCloserApprox(num, mode);
+                    const label = mode==='thousand'?'整千数':(mode==='hundred'?'整百数':'整十数');
+                    resultBadge.className = 'result-badge';
+                    resultBadge.innerHTML = `<span>最近的${label}：</span><span class="closer-num">${closer}</span><span class="approx-symbol">≈</span>`;
+                    resultDetailEl.textContent = tie ? `距离相等（各${distCloser}），按四舍五入取 ${closer}` : `距离 ${distCloser}（更近⭐） vs 距离 ${distFarther}（较远）`;
+                }
+            }
+
+            function updatePrecisionButtons(mode) {
+                btnThousand.className = 'precision-btn' + (mode==='thousand'?' active-thousand':'');
+                btnHundred.className = 'precision-btn' + (mode==='hundred'?' active-hundred':'');
+                btnTen.className = 'precision-btn' + (mode==='ten'?' active-ten':'');
+            }
+
+            function updateToggleButton(show) {
+                toggleIcon.textContent = show ? '🙈' : '👁️';
+                toggleText.textContent = show ? '隐藏答案' : '显示答案';
+                toggleAnswerBtn.classList.toggle('show-mode', show);
+            }
+
+            function setNumber(num, animate=true) {
+                currentNumber = num;
+                if (animate) {
+                    bigNumberEl.classList.remove('pop');
+                    void bigNumberEl.offsetWidth;
+                    bigNumberEl.classList.add('pop');
+                }
+                bigNumberEl.textContent = num;
+                if (animationId) { cancelAnimationFrame(animationId); animationId=null; isAnimating=false; updateButtonsState(false); }
+                const vr = getViewRange(num, precisionMode);
+                const ar = getApproxRange(num, precisionMode);
+                drawNumberLine(vr.min, vr.max, ar.left, ar.right, num, precisionMode, showAnswer);
+                updateResultInfo(num, precisionMode, showAnswer);
+            }
+
+            function switchPrecision(newMode) {
+                if (isAnimating || newMode===precisionMode) return;
+                const oldVR = getViewRange(currentNumber, precisionMode);
+                const oldAR = getApproxRange(currentNumber, precisionMode);
+                const newVR = getViewRange(currentNumber, newMode);
+                const newAR = getApproxRange(currentNumber, newMode);
+                precisionMode = newMode;
+                updatePrecisionButtons(newMode);
+                updateResultInfo(currentNumber, newMode, showAnswer);
+                updateButtonsState(true);
+                startZoomAnimation(
+                    { min:oldVR.min, max:oldVR.max, leftApprox:oldAR.left, rightApprox:oldAR.right },
+                    { min:newVR.min, max:newVR.max, leftApprox:newAR.left, rightApprox:newAR.right },
+                    currentNumber, newMode, newAR.left, newAR.right
+                );
+            }
+
+            function toggleAnswer() {
+                if (isAnimating) {
+                    cancelAnimationFrame(animationId); animationId=null; isAnimating=false; updateButtonsState(false);
+                    showAnswer = !showAnswer;
+                    const vr = getViewRange(currentNumber, precisionMode);
+                    const ar = getApproxRange(currentNumber, precisionMode);
+                    drawNumberLine(vr.min, vr.max, ar.left, ar.right, currentNumber, precisionMode, showAnswer);
+                } else {
+                    showAnswer = !showAnswer;
+                    const vr = getViewRange(currentNumber, precisionMode);
+                    const ar = getApproxRange(currentNumber, precisionMode);
+                    drawNumberLine(vr.min, vr.max, ar.left, ar.right, currentNumber, precisionMode, showAnswer);
+                }
+                updateToggleButton(showAnswer);
+                updateResultInfo(currentNumber, precisionMode, showAnswer);
+            }
+
+            btnThousand.addEventListener('click', ()=> { if (!isAnimating && precisionMode!=='thousand') switchPrecision('thousand'); });
+            btnHundred.addEventListener('click', ()=> { if (!isAnimating && precisionMode!=='hundred') switchPrecision('hundred'); });
+            btnTen.addEventListener('click', ()=> { if (!isAnimating && precisionMode!=='ten') switchPrecision('ten'); });
+            toggleAnswerBtn.addEventListener('click', toggleAnswer);
+            refreshBtn.addEventListener('click', ()=> {
+                if (isAnimating) return;
+                let cand = getRandomNumber();
+                for (let i=0; i<50 && cand===currentNumber; i++) cand = getRandomNumber();
+                setNumber(cand, true);
+                updatePrecisionButtons(precisionMode);
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (isAnimating) return;
+                if (e.key==='1'||e.key==='t'||e.key==='T') { if (precisionMode!=='thousand') switchPrecision('thousand'); }
+                else if (e.key==='2'||e.key==='h'||e.key==='H') { if (precisionMode!=='hundred') switchPrecision('hundred'); }
+                else if (e.key==='3'||e.key==='n'||e.key==='N') { if (precisionMode!=='ten') switchPrecision('ten'); }
+                else if (e.key===' '||e.key==='r'||e.key==='R') {
+                    e.preventDefault();
+                    let cand = getRandomNumber();
+                    for (let i=0; i<50 && cand===currentNumber; i++) cand = getRandomNumber();
+                    setNumber(cand, true);
+                    updatePrecisionButtons(precisionMode);
+                } else if (e.key==='a'||e.key==='A') { e.preventDefault(); toggleAnswer(); }
+            });
+
+            function handleResize() {
+                const cw = canvas.parentElement.clientWidth - 16;
+                const dw = Math.min(cw, CANVAS_WIDTH);
+                canvas.style.width = dw + 'px';
+                canvas.style.height = (dw / CANVAS_WIDTH * CANVAS_HEIGHT) + 'px';
+            }
+            window.addEventListener('resize', handleResize);
+
+            if (!ctx.roundRect) {
+                ctx.roundRect = function(x,y,w,h,r) {
+                    if (typeof r==='number') r = {tl:r,tr:r,br:r,bl:r};
+                    ctx.beginPath();
+                    ctx.moveTo(x+r.tl, y);
+                    ctx.lineTo(x+w-r.tr, y);
+                    ctx.quadraticCurveTo(x+w, y, x+w, y+r.tr);
+                    ctx.lineTo(x+w, y+h-r.br);
+                    ctx.quadraticCurveTo(x+w, y+h, x+w-r.br, y+h);
+                    ctx.lineTo(x+r.bl, y+h);
+                    ctx.quadraticCurveTo(x, y+h, x, y+h-r.bl);
+                    ctx.lineTo(x, y+r.tl);
+                    ctx.quadraticCurveTo(x, y, x+r.tl, y);
+                    ctx.closePath();
+                };
+            }
+
+            function init() {
+                setupCanvas();
+                currentNumber = getRandomNumber();
+                precisionMode = 'thousand';
+                showAnswer = false;
+                updatePrecisionButtons('thousand');
+                updateToggleButton(false);
+                const vr = getViewRange(currentNumber, 'thousand');
+                const ar = getApproxRange(currentNumber, 'thousand');
+                drawNumberLine(vr.min, vr.max, ar.left, ar.right, currentNumber, 'thousand', false);
+                bigNumberEl.textContent = currentNumber;
+                updateResultInfo(currentNumber, 'thousand', false);
+                updateButtonsState(false);
+                handleResize();
+            }
+
+            init();
+            console.log('🎯 数轴探秘：数字已标注在数轴线上');
+        })();
+    </script>
+</body>
+</html>
